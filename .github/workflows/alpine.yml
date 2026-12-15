@@ -1,0 +1,39 @@
+name: Build sq musl
+on:
+  schedule:
+    - cron: '1 9 * * *'
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup
+        run: |
+          sudo apt update -y -qqq
+          sudo apt autoremove --purge -y needrestart || true
+          sudo apt install -y bash wget curl openssl ca-certificates
+          sudo ln -svf bash /bin/sh
+          sudo wget https://raw.githubusercontent.com/icebluey/docker/refs/heads/master/scripts/clean-os2.sh -O /tmp/clean-os2.sh && sudo bash /tmp/clean-os2.sh
+          sudo wget https://raw.githubusercontent.com/icebluey/docker/refs/heads/master/install/ubuntu/install-for-docker.sh -O /tmp/install-for-docker.sh && sudo bash /tmp/install-for-docker.sh
+          sudo wget https://raw.githubusercontent.com/icebluey/docker/refs/heads/master/install/ubuntu/install-docker.sh -O /tmp/install-docker.sh && sudo bash /tmp/install-docker.sh
+          sudo systemctl start docker
+          sudo /bin/rm -fr /tmp/*
+          sudo df -Th
+
+      - name: Build
+        run: sudo /bin/bash run-alpine.sh
+
+      - name: Generate release tag env
+        run: |
+          _release_ver="$(cat /tmp/_out/version.txt)"
+          echo "_release_ver=v${_release_ver}" >> $GITHUB_ENV
+
+      - name: Upload files
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ env._release_ver }}
+          files: /tmp/_out/sq*
+          body_path: /tmp/_out/Changelog.md
+          overwrite_files: true
