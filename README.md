@@ -8,8 +8,8 @@ network, and managing trust with a built-in Web of Trust.
 
 > This document is an unofficial usage guide. Option names can change between
 > releases, so confirm any command with `sq <subcommand> --help` before relying
-> on it in scripts. See [Fingerprints](#fingerprints) for what each fingerprint
-> placeholder means.
+> on it in scripts. `sq toc` lists every command and subcommand. See
+> [Fingerprints](#fingerprints) for what each fingerprint placeholder means.
 
 ## Fingerprints
 
@@ -39,18 +39,20 @@ certificate, written `<PRIMARY_FPR>`. Subkey fingerprints are not needed.
 
 ## Highlights
 
-- **Memory-safe implementation.** Written in Rust on top of `sequoia-openpgp`.
-- **Post-quantum cipher suites.** Generate keys that combine ML-DSA signatures
-  with Ed25519/Ed448 and ML-KEM encryption with X25519/X448.
-- **Clear vocabulary.** Public *certs* and secret *keys* are handled by separate
-  command groups instead of one overloaded "key" concept.
+- **Memory-safe implementation.** Written in Rust.
+- **Post-quantum cipher suites.** `mldsa65-ed25519` and `mldsa87-ed448`
+  combine ML-DSA signatures with Ed25519/Ed448 and ML-KEM encryption with
+  X25519/X448.
 - **Separate stores.** Public certificates live in a *cert store*; secret keys
   are managed by a *key store*. Both can be relocated or disabled.
-- **Built-in Web of Trust.** Authenticate certificates through `sq pki`, with
-  provenance recorded for certificates fetched from the network.
-- **Script-friendly.** A `--cli-version` option lets scripts request a
-  semver-compatible command line interface.
-- **Network aware.** Search and publish via keyservers, WKD and DANE.
+- **Built-in Web of Trust.** Authenticate certificates through `sq pki`.
+- **Consistent designators.** Certificates are selected the same way
+  everywhere: by fingerprint, user ID, email address, file, and so on.
+- **Safe output handling.** `sq` refuses to overwrite existing files unless
+  `--overwrite` is given, and restricts the permissions of files that contain
+  secret material.
+- **Script-friendly.** `--cli-version` lets scripts request a compatible
+  command line interface.
 
 ## Quick start
 
@@ -63,7 +65,7 @@ sq key generate --own-key --profile rfc9580 --cipher-suite mldsa87-ed448 \
 sq key list
 
 # 3. Share your public certificate
-sq cert export --cert <PRIMARY_FPR> > alice.pgp
+sq cert export --cert <PRIMARY_FPR> --output alice.pgp
 
 # 4. Import a friend's certificate, then mark it as trusted locally
 sq cert import bob.pgp
@@ -76,10 +78,12 @@ sq encrypt --for <BOB_PRIMARY_FPR> --signer <PRIMARY_FPR> --output secret.pgp se
 sq decrypt --output secret.txt secret.pgp
 ```
 
-`sq key generate` requires either `--own-key` (your personal key: its user IDs
-are marked authenticated and it becomes a trusted introducer) or
-`--shared-key` (a group key: its user IDs are marked authenticated and it is
-marked as a group key).
+`sq key generate` requires either `--own-key` or `--shared-key`, and at least
+one of `--name`, `--email`, `--userid` or `--no-userids`.
+
+Step 4 matters: `sq encrypt` only uses recipients whose certificates are fully
+authenticated. A freshly imported certificate is not, until you link it with
+`sq pki link add` or authenticate it through the Web of Trust.
 
 ## Generating keys
 
@@ -88,31 +92,45 @@ sq key generate --own-key --profile rfc9580 --cipher-suite mldsa87-ed448 \
     --name Alice --email alice@example.org --expiration never
 ```
 
+By default the key is saved in the key store, and an emergency revocation
+certificate is saved alongside it. With `--output <FILE>` the key is written to
+a file instead, and `--rev-cert <FILE>` is then required.
+
 | Option | Meaning |
 |---|---|
-| `--own-key` / `--shared-key` | One of the two is required (see [Quick start](#quick-start)). |
-| `--profile rfc9580` | Generate the key using the RFC 9580 profile. |
-| `--cipher-suite <SUITE>` | Set the default algorithms for signing, authentication and encryption (see below). |
-| `--name`, `--email` | User ID components. |
-| `--expiration never` | Key never expires. Other values are listed by `--help`. |
-| `--encryption-algorithm`, `--signing-algorithm` | Select the encryption and signing algorithms explicitly, for example `mlkem1024-x448` and `mldsa87-ed448`. |
-| `--can-sign` / `--cannot-sign` | Allow or forbid signing capability. |
-| `--can-authenticate` / `--cannot-authenticate` | Allow or forbid authentication capability. |
-| `--can-encrypt` / `--cannot-encrypt` | Allow or forbid encryption capability. |
+| `--own-key` | Mark the key as your own. Its user IDs are authenticated and it becomes a fully trusted introducer. |
+| `--shared-key` | Mark the key as shared, for example a shared mailbox. Its user IDs are authenticated, but it is not a trusted introducer. |
+| `--name`, `--email`, `--userid` | Add user IDs. Each can be given more than once. Prefer `--name` and `--email` over a combined `--userid`. |
+| `--no-userids` | Create a key without user IDs. |
+| `--profile <PROFILE>` | OpenPGP standard for the key: `rfc4880` (current default) or `rfc9580`. |
+| `--cipher-suite <SUITE>` | Default algorithms for the key (see below). |
+| `--signing-algorithm <ALG>` | Override the algorithm for signing, authentication and certification keys. |
+| `--encryption-algorithm <ALG>` | Override the algorithm for encryption keys. |
+| `--expiration <WHEN>` | An ISO 8601 date, a duration `N[ymwds]` (years, months, weeks, days, seconds), or `never`. The default is 3 years. |
+| `--can-sign` / `--cannot-sign` | Add, or do not add, a signing-capable subkey (added by default). |
+| `--can-authenticate` / `--cannot-authenticate` | Add, or do not add, an authentication-capable subkey (added by default). |
+| `--can-encrypt <PURPOSE>` / `--cannot-encrypt` | Add, or do not add, an encryption-capable subkey. `PURPOSE` is `transport`, `storage` or `universal` (the default). |
+| `--without-password` / `--new-password-file <FILE>` | Do not protect the secret key material with a password, or read the password from a file. |
+| `--output <FILE>`, `--rev-cert <FILE>` | Write the key and its revocation certificate to files instead of the key store. |
 
-### Post-quantum cipher suites
+### Cipher suites
 
-`--cipher-suite` sets the default algorithms for all key capabilities:
+`--cipher-suite` accepts: `rsa2k`, `rsa3k`, `rsa4k`, `cv25519` (the default),
+`cv448`, `mldsa65-ed25519` and `mldsa87-ed448`.
 
-| `--cipher-suite` | Signing (default) | Authentication (default) | Encryption (default) |
-|---|---|---|---|
-| `mldsa87-ed448` | `mldsa87-ed448` | `mldsa87-ed448` | `mlkem1024-x448` |
-| `mldsa65-ed25519` | `mldsa65-ed25519` | `mldsa65-ed25519` | `mlkem768-x25519` |
+For the post-quantum suites, the suite sets the default algorithm for every
+key capability:
+
+| `--cipher-suite` | Certification, signing, authentication | Encryption |
+|---|---|---|
+| `mldsa87-ed448` | `mldsa87-ed448` | `mlkem1024-x448` |
+| `mldsa65-ed25519` | `mldsa65-ed25519` | `mlkem768-x25519` |
 
 For example, `--cipher-suite mldsa87-ed448` makes encryption use
 `mlkem1024-x448`, while signing and authentication use `mldsa87-ed448`.
+`--signing-algorithm` and `--encryption-algorithm` override these defaults.
 
-Run `sq key generate --help` to see every cipher suite available in your build.
+Run `sq key generate --help` for the full list of algorithm names.
 
 ### Adding a subkey
 
@@ -122,8 +140,9 @@ sq key subkey add --cert <PRIMARY_FPR> --can-sign              --cipher-suite ml
 sq key subkey add --cert <PRIMARY_FPR> --can-authenticate      --cipher-suite mldsa87-ed448
 ```
 
-Pick one capability per subkey: `--can-encrypt universal`, `--can-sign` or
-`--can-authenticate`.
+At least one of `--can-encrypt`, `--can-sign` and `--can-authenticate` is
+required. `--can-sign` and `--can-authenticate` can be combined in one subkey;
+`--can-encrypt` cannot be combined with either.
 
 ### Rotating a key
 
@@ -137,26 +156,39 @@ certifications and retires the old certificate.
 ## Listing and inspecting
 
 ```bash
-# Secret keys you hold
+# Secret keys held in the key store
 sq key list
 
-# Certificates that are authenticated
+# Authenticated bindings of certificates and user IDs
 sq cert list
 
-# Everything in the cert store, including unauthenticated certificates,
-# and how authentication paths were found
+# Filter by fingerprint or key ID, or by a pattern matched against user IDs
+sq cert list <PRIMARY_FPR>
+sq cert list @example.org
+sq cert list --cert-email alice@example.org
+
+# Include unauthenticated certificates, and show how authentication paths were found
 sq cert list --gossip --show-paths
 
-# Inspect a certificate, including the certifications made on it
+# Inspect a certificate, including third-party certifications
 sq inspect --cert <PRIMARY_FPR> --certifications
+
+# Inspect a file
+sq inspect alice.pgp
 
 # Check a certificate for problems
 sq cert lint --cert <PRIMARY_FPR>
 ```
 
-`--gossip` shows certificates that are not authenticated. Adding `--unusable`
-also shows bindings and certificates that are expired, revoked or not valid
-under the current policy.
+Notes:
+
+- `sq cert list` shows only usable, authenticated bindings by default.
+  `--gossip` also shows unauthenticated ones, and `--unusable` (which requires
+  `--gossip`) also shows expired, revoked or policy-invalid ones.
+- A fingerprint or key ID is self-authenticating, so `sq cert list --cert
+  <PRIMARY_FPR>` considers that certificate authenticated without checking any
+  user IDs.
+- If a query matches nothing, `sq cert list` exits with a non-zero status.
 
 ## Encrypting and decrypting
 
@@ -167,33 +199,49 @@ sq encrypt --for <RECIPIENT_PRIMARY_FPR> --signer <PRIMARY_FPR> --output msg.pgp
 # Encrypt without signing
 sq encrypt --for <RECIPIENT_PRIMARY_FPR> --without-signature --output msg.pgp msg.txt
 
-# Choose a compression algorithm: zlib, zip or bzip2
-sq encrypt --for <RECIPIENT_PRIMARY_FPR> --signer <PRIMARY_FPR> --compression zlib \
-    --output msg.pgp msg.txt
+# Several recipients
+sq encrypt --for <RECIPIENT_PRIMARY_FPR> --for <BOB_PRIMARY_FPR> \
+    --signer <PRIMARY_FPR> --output msg.pgp msg.txt
 
 # Read from standard input
-echo "hello" | sq encrypt --for <RECIPIENT_PRIMARY_FPR> --signer <PRIMARY_FPR> > msg.pgp
+echo "hello" | sq encrypt --for <RECIPIENT_PRIMARY_FPR> --signer <PRIMARY_FPR> --output msg.pgp
 
 # Decrypt (to a file or to standard output)
 sq decrypt --output msg.txt msg.pgp
 sq decrypt msg.pgp
 ```
 
+`sq encrypt` options:
+
+| Option | Meaning |
+|---|---|
+| `--for <FPR>` | Recipient. Also `--for-email`, `--for-userid`, `--for-file` and `--for-self`. |
+| `--signer <FPR>` | Signer. Also `--signer-email`, `--signer-userid`, `--signer-file` and `--signer-self`. |
+| `--without-signature` | Do not sign. Either a signer or this option is required. |
+| `--with-password` / `--with-password-file <FILE>` | Also encrypt to a password. |
+| `--compression <KIND>` | `none`, `pad` (the default), `zip`, `zlib` or `bzip2`. |
+| `--encrypt-for <PURPOSE>` | Which keys to consider: `transport`, `storage` or `universal` (the default). |
+| `--binary` | Emit binary data instead of ASCII armor. |
+| `--output <FILE>` | Output file. Defaults to standard output. |
+
 Notes:
 
-- Choose a signer with `--signer`, or skip signing with `--without-signature`.
-- `--output` is optional; without it the result goes to standard output.
-- `sq decrypt` does not let you choose which key to use. It tries the keys it
-  can find that match the message.
-- When designated signers are given to `sq decrypt`, `sq verify` or
-  `sq download`, only those certificates are considered for signature
-  verification. If none are given, the cert store is consulted.
-- `sq decrypt` and `sq verify` delete the output file when they fail.
+- Recipients must be fully authenticated; see [Trust and the Web of
+  Trust](#trust-and-the-web-of-trust).
+- `sq decrypt` has no option to pick a key from the key store. It uses the keys
+  it can access, or prompts for a password. To use a particular key, supply it
+  as a file with `--recipient-file <KEY_FILE>`.
+- To verify signatures while decrypting, designate signers with `--signer`,
+  `--signer-file` and similar options. `--signatures <N>` sets how many valid
+  signatures are required.
+- If verification fails or tampering is detected, `sq decrypt` exits with an
+  error and deletes the output file. When writing to standard output, the last
+  25 MiB of the message are withheld, so messages smaller than that produce no
+  output.
 
 ## Signing and verifying
 
-A mode is required for both commands. Pick exactly one of `--message`,
-`--cleartext` or `--signature-file`.
+A mode is required for both commands.
 
 ```bash
 # Signed message (data and signature together)
@@ -202,13 +250,34 @@ sq sign --message --signer <PRIMARY_FPR> --output file.signed file.txt
 # Cleartext signature
 sq sign --cleartext --signer <PRIMARY_FPR> --output file.asc file.txt
 
-# Separate signature file
-sq sign --signature-file --signer <PRIMARY_FPR> --output file.sig file.tar
+# Detached signature: --signature-file takes the path of the signature file
+sq sign --signer <PRIMARY_FPR> --signature-file file.sig file.tar
+
+# Verify
+sq verify --message file.signed
+sq verify --cleartext file.asc
 sq verify --signature-file file.sig file.tar
 ```
 
-`sq sign --mode` selects between binary and text signatures. See
-`sq sign --help` and `sq verify --help` for the exact designator options.
+Notes:
+
+- For `sq sign`, pick one of `--message`, `--cleartext` or
+  `--signature-file <SIG>`. `--signature-file` cannot be combined with
+  `--output`.
+- For `sq verify`, `--signature-file <SIG>` is the detached signature to
+  check, and the positional argument is the signed data. Since 1.5.0,
+  `--message` rejects cleartext signatures and `--cleartext` rejects inline
+  messages.
+- `sq sign --mode text` creates text-mode signatures. The default is `binary`.
+  `--cleartext` cannot be combined with `--mode`.
+- `--append` adds a signature to an existing one, and `--merge <SIGNED-MESSAGE>`
+  merges signatures from two messages.
+- `sq verify` considers a signature authenticated if the signer is given with
+  `--signer-file`, or if the signer can be authenticated through the Web of
+  Trust.
+- `--signatures <N>` sets the required number of valid signatures (default 1).
+- If verification fails, the output file is deleted, and output to standard
+  output is withheld as for `sq decrypt`.
 
 ### Downloading and verifying a release
 
@@ -222,14 +291,29 @@ one step.
 ## Backup, export and import
 
 ```bash
-# Secret key (contains private material: store it safely)
-sq key export --cert <PRIMARY_FPR> > alice-secret.pgp
+# Secret keys: all secret key material of the certificate (primary key and subkeys)
+sq key export --cert <PRIMARY_FPR> --output alice-secret.pgp
 sq key import alice-secret.pgp
 
 # Public certificate
-sq cert export --cert <PRIMARY_FPR> > alice-public.pgp
+sq cert export --cert <PRIMARY_FPR> --output alice-public.pgp
 sq cert import alice-public.pgp
+
+# Every certificate in the cert store
+sq cert export --all --output all-certs.pgp
 ```
+
+Notes:
+
+- `sq key export` writes secret key material; keep the output safe. To export
+  one particular key rather than the whole certificate, use
+  `sq key subkey export`.
+- Links created with `sq pki link` are non-exportable, so a normal
+  `sq cert export` leaves them out. Add `--local` to include non-exportable
+  signatures, for example to synchronize your own devices.
+- `sq cert export` requires a designator such as `--cert`, or `--all`.
+- `sq` does not overwrite an existing output file unless `--overwrite` is
+  given.
 
 For a full backup, also keep copies of the state directories listed in
 [State, configuration and environment](#state-configuration-and-environment).
@@ -239,10 +323,10 @@ For a full backup, also keep copies of the state directories listed in
 `sq pki` answers the question "is this certificate really that person's?"
 
 ```bash
-# Mark all bindings of a cert as trusted locally
+# Consider all bindings of a certificate authentic (a local link)
 sq pki link add --cert <PRIMARY_FPR> --all
 
-# Also authorize the cert as an unconstrained trusted introducer
+# Make a certificate a trusted introducer (a CA)
 sq pki link authorize --unconstrained --cert <PRIMARY_FPR> --all
 
 # Check whether a binding is authenticated, and why
@@ -255,14 +339,24 @@ sq pki lookup --email alice@example.org
 # Publicly certify someone's binding, and review certifications
 sq pki vouch add --help
 sq pki vouch list --cert <PRIMARY_FPR>
+
+# Retract a link
+sq pki link retract --help
 ```
 
 Notes:
 
-- `sq pki link add` records a local, private trust decision. `sq pki vouch add`
-  creates a certification that can be shared.
-- Keys you generate with `--own-key` are trusted introducers, and are certified
-  by a per-host shadow certification authority.
+- `sq pki link add` records a local decision that a binding is authentic. It
+  does not make the certificate a trusted introducer. The resulting
+  certification is non-exportable and never expires unless `--expiration` or
+  `--temporary` is given.
+- `sq pki link authorize` makes a certificate a trusted introducer. It requires
+  at least one constraint: `--unconstrained`, `--domain <DOMAIN>` or
+  `--regex <REGEX>`. `--depth` limits further delegation and `--amount` sets
+  the degree of trust.
+- `sq pki vouch add` creates a certification made with an arbitrary key of
+  yours, and it can be shared.
+- Keys you generate with `--own-key` are trusted introducers.
 - The certificate argument of `sq pki authenticate` and `sq pki identify` is the
   named option `--cert`, not a positional argument.
 
@@ -271,20 +365,26 @@ Notes:
 ```bash
 sq network search alice@example.org
 sq network search <PRIMARY_FPR>
+sq network search https://example.org/alice.pgp
 ```
 
-Certificates retrieved from a keyserver are cached locally, and their origin is
-recorded as provenance information. See `sq network --help` for keyserver, WKD
-and DANE publishing and retrieval.
+The query can be a fingerprint, a key ID, an email address or an HTTPS URL.
+Useful options include `--server <URL>` (repeatable), `--use-wkd`, `--use-dane`
+and `--iterations`. Certificates retrieved from a keyserver are cached locally,
+and their origin is recorded as provenance information. See
+`sq network --help` for keyserver, WKD and DANE publishing and retrieval.
+
+DANE lookups depend on the `dane-client` build feature (introduced in 1.5.1).
 
 ## State, configuration and environment
 
-By default `sq` keeps its data in two places on Linux:
+By default `sq` keeps its data in the per-user Sequoia directories. On Linux:
 
 | Path | Contents |
 |---|---|
 | `~/.local/share/pgp.cert.d` | The cert store (public certificates). |
-| `~/.local/share/sequoia` | Other Sequoia state, including the key store and `sq` data. |
+| `~/.local/share/sequoia` | Other Sequoia state, including the key store and the revocation certificates generated by `sq key generate`. |
+| `~/.config/sequoia/sq/config.toml` | The configuration file. |
 
 You can redirect or disable state:
 
@@ -292,25 +392,47 @@ You can redirect or disable state:
 sq --home /path/to/home ...
 sq --cert-store=none ...
 sq --key-store=none ...
-sq --home=none ...        # disable all state unless re-enabled explicitly
+sq --home=none ...        # do not use a home directory
 ```
 
-`sq` also reads a configuration file that adjusts defaults such as the cipher
-suite for new keys, the set of keyservers to query and the cryptographic
-policy. Use `sq config --help` to see how to inspect and change it.
+| Option | Environment variable |
+|---|---|
+| `--home <PATH>` | `SEQUOIA_HOME` |
+| `--key-store <PATH>` | `SEQUOIA_KEY_STORE` |
+| `--cert-store <PATH>` | `SEQUOIA_CERT_STORE`, or `PGP_CERT_D` for the default cert store |
 
-To evaluate signatures under the policy that applied at a past moment, use the
-global `--policy-as-of` option.
+Use `default` as the value to explicitly select the default location, and
+`none` to use no such store. Use a scratch home, for example
+`sq --home "$(mktemp -d)" ...`, to experiment without touching your real keys
+and certificates.
+
+The configuration file adjusts defaults such as the cipher suite for new keys,
+the OpenPGP profile, the key servers to query, and the certificates used by
+`--for-self` and `--signer-self`. Use `sq config --help` to see how to inspect
+and change it.
+
+Other global options worth knowing:
+
+| Option | Meaning |
+|---|---|
+| `--overwrite` | Overwrite existing output files. |
+| `--time <TIME>` | Set the reference time (ISO 8601). |
+| `--policy-as-of <TIME>` | Use the cryptographic policy as of the given time. |
+| `--trust-root <FPR>` | Treat a certificate as a trust root. |
+| `--batch` | Never prompt. |
+| `--verbose`, `--quiet` | Change the amount of output. |
 
 ## Scripting and compatibility
 
-- Pass `--cli-version <X.Y.Z>` to request a semver-compatible command line
-  interface. This protects scripts against breaking CLI changes in future
-  releases.
+- `--cli-version <X.Y.Z>` makes `sq` fail unless it implements a compatible
+  command line interface. It must be the first option on the command line, and
+  must be given on every call:
+  `sq --cli-version 1.5.1 encrypt ...`. It is stable since 1.2.0.
 - Prefer fingerprints (`--cert`, `--for`, `--signer`) over free-form strings in
   scripts.
-- Use `--home` (or a temporary directory) for test runs so your real keys and
-  certificates are never touched.
+- Use `--batch` so that scripts never block on a prompt.
+- When `sq` is interrupted by a closed pipe it exits quietly with status
+  128 + SIGPIPE instead of panicking.
 
 ## License
 
