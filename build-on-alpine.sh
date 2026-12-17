@@ -187,8 +187,8 @@ for arg in "$@"; do
 done
 case "$output" in
     */release/build/sequoia-sq/*/out/sq)
-        #exec cc -Wl,-Bstatic -static -no-pie "$@" -Wl,-Bstatic -static -no-pie -lz
-		exec cc -Wl,-Bstatic -static-pie "$@" -Wl,-Bstatic -static-pie -lz
+        exec cc -Wl,-Bstatic -static -no-pie "$@" -Wl,-Bstatic -static -no-pie -lz
+		#exec cc -Wl,-Bstatic -static-pie "$@" -Wl,-Bstatic -static-pie -lz
 		;;
     *)
         exec cc "$@"
@@ -208,7 +208,7 @@ target = "x86_64-alpine-linux-musl"
 linker = "/usr/local/bin/cc-static.sh"
 rustflags = [
     "-C", "target-feature=+crt-static",
-    "-C", "relocation-model=pie",
+    "-C", "relocation-model=static",
     "-C", "debuginfo=0",
     "-C", "strip=symbols"
 ]
