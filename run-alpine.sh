@@ -22,7 +22,7 @@ docker exec alpi apk upgrade --no-cache
 
 docker exec alpi apk add --no-cache wget ca-certificates bash
 docker exec alpi apk add --no-cache binutils coreutils findutils util-linux util-linux-misc sed gawk grep patch patchelf file tar gzip bzip2 bzip2-dev bzip2-static libbz2 xz xz-dev xz-libs xz-static perl perl-dev curl liblksctp lksctp-tools lksctp-tools-dev lksctp-tools-static
-docker exec alpi apk add --no-cache build-base libgcc-static musl-dev linux-headers gcompat cmake ninja git pkgconf python3 python3-dev openssl openssl-dev openssl-libs-static sqlite sqlite-dev sqlite-libs sqlite-static capnproto capnproto-dev
+docker exec alpi apk add --no-cache build-base libgcc-static musl-dev linux-headers gcompat cmake ninja-build git pkgconf python3 python3-dev openssl openssl-dev openssl-libs-static sqlite sqlite-dev sqlite-libs sqlite-static capnproto capnproto-dev
 
 #docker exec alpi apk add --no-cache llvm23 llvm23-dev llvm23-libs llvm23-static clang23 clang23-dev clang23-libs clang23-static clang23-libclang
 
