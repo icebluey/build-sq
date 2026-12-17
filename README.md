@@ -235,9 +235,9 @@ Notes:
   `--signer-file` and similar options. `--signatures <N>` sets how many valid
   signatures are required.
 - If verification fails or tampering is detected, `sq decrypt` exits with an
-  error and deletes the output file. When writing to standard output, the last
-  25 MiB of the message are withheld, so messages smaller than that produce no
-  output.
+  error and deletes the output file. If the output was sent to standard
+  output, the last 25 MiB of the message are withheld, so a message smaller than
+  that produces no output.
 
 ## Signing and verifying
 
@@ -276,8 +276,9 @@ Notes:
   `--signer-file`, or if the signer can be authenticated through the Web of
   Trust.
 - `--signatures <N>` sets the required number of valid signatures (default 1).
-- If verification fails, the output file is deleted, and output to standard
-  output is withheld as for `sq decrypt`.
+- If verification fails, `sq verify` exits with an error and deletes the output
+  file. If the output was sent to standard output, the last 25 MiB are
+  withheld, as for `sq decrypt`.
 
 ### Downloading and verifying a release
 
@@ -354,8 +355,9 @@ Notes:
   at least one constraint: `--unconstrained`, `--domain <DOMAIN>` or
   `--regex <REGEX>`. `--depth` limits further delegation and `--amount` sets
   the degree of trust.
-- `sq pki vouch add` creates a certification made with an arbitrary key of
-  yours, and it can be shared.
+- `sq pki vouch add` creates a third-party certification, made by the
+  certificate you designate with `--certifier`. Unlike a link, it can be
+  shared.
 - Keys you generate with `--own-key` are trusted introducers.
 - The certificate argument of `sq pki authenticate` and `sq pki identify` is the
   named option `--cert`, not a positional argument.
