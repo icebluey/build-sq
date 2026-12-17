@@ -236,9 +236,9 @@ chmod 0755 sq
 ./sq version 2>&1 | grep -i '^sq' | awk '{print $2}' > version.txt
 _sq_ver="$(./sq version 2>&1 | grep -i '^sq' | awk '{print $2}')"
 sleep 2
-tar -zcf sq-${_sq_ver}-musl.tar.gz sq
+tar -zcf sq-${_sq_ver}.tar.gz sq
 sleep 2
-sha256sum -b sq-${_sq_ver}-musl.tar.gz > sq-${_sq_ver}-musl.tar.gz.sha256
+sha256sum -b sq-${_sq_ver}.tar.gz > sq-${_sq_ver}.tar.gz.sha256
 rm -f sq
 
 cat > Changelog.md <<EOF
