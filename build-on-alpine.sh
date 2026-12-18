@@ -132,7 +132,7 @@ _build_openssl41() {
     enable-md2 enable-rc5 \
     no-mdc2 no-ec2m no-ktls \
     no-sm2 no-sm2-precomp no-sm3 no-sm4 \
-    no-module \
+    no-module no-dso \
     shared linux-x86_64 '-DDEVRANDOM="\"/dev/urandom\""'
     perl configdata.pm --dump
     make -j$(nproc --all) all
