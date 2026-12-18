@@ -133,14 +133,14 @@ _build_openssl41() {
     enable-argon2 enable-tls1_3 threads \
     enable-camellia enable-seed \
     enable-rfc3779 enable-sctp enable-cms \
-    enable-dsa enable-ec enable-ec2m enable-ech enable-ecx \
+    enable-dsa enable-ec enable-ech enable-ecx \
     enable-ec_nistp_64_gcc_128 \
     enable-poly1305 enable-quic \
     enable-ml-kem enable-ml-dsa enable-slh-dsa \
     enable-md2 enable-rc5 \
     no-mdc2 no-ec2m no-ktls \
     no-sm2 no-sm2-precomp no-sm3 no-sm4 \
-	no-module \
+    no-module \
     shared linux-x86_64 '-DDEVRANDOM="\"/dev/urandom\""'
     perl configdata.pm --dump
     make -j$(nproc --all) all
