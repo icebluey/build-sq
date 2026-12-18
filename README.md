@@ -135,9 +135,9 @@ Run `sq key generate --help` for the full list of algorithm names.
 ### Adding a subkey
 
 ```bash
-sq key subkey add --cert <PRIMARY_FPR> --can-encrypt universal --cipher-suite mldsa87-ed448
-sq key subkey add --cert <PRIMARY_FPR> --can-sign              --cipher-suite mldsa87-ed448
-sq key subkey add --cert <PRIMARY_FPR> --can-authenticate      --cipher-suite mldsa87-ed448
+sq key subkey add --cert <PRIMARY_FPR> --cipher-suite mldsa87-ed448 --can-encrypt universal
+sq key subkey add --cert <PRIMARY_FPR> --cipher-suite mldsa87-ed448 --can-sign
+sq key subkey add --cert <PRIMARY_FPR> --cipher-suite mldsa87-ed448 --can-authenticate
 ```
 
 At least one of `--can-encrypt`, `--can-sign` and `--can-authenticate` is
