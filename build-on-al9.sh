@@ -256,6 +256,7 @@ _reqwest_ver="$(printf '%s\n' "${_tree}" | sed -nE 's/^reqwest [Vv]([0-9][0-9A-Z
 _reqwest_cnt="$(printf '%s\n' "${_tree}" | grep -cE '^reqwest [Vv]' || true)"
 echo "_reqwest_ver: ${_reqwest_ver}"
 echo "_reqwest_cnt: ${_reqwest_cnt}"
+printf '%s\n' "${_tree}" | grep -E '^reqwest [Vv]'
 [[ -n "${_reqwest_ver}" && "${_reqwest_cnt}" -eq 1 ]] || { echo "unexpected reqwest resolution" >&2; exit 1; }
 cargo add -p sequoia-sq "reqwest@${_reqwest_ver}" --no-default-features --features hickory-dns
 
