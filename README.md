@@ -141,8 +141,8 @@ sq key subkey add --cert <PRIMARY_FPR> --cipher-suite mldsa87-ed448 --can-authen
 ```
 
 At least one of `--can-encrypt`, `--can-sign` and `--can-authenticate` is
-required. `--can-sign` and `--can-authenticate` can be combined in one subkey;
-`--can-encrypt` cannot be combined with either.
+required, but they are mutually exclusive: a subkey can have only one of
+these capabilities.
 
 ### Rotating a key
 
