@@ -232,7 +232,6 @@ cargo -vV
 
 rm -fr /root/.cargo && rm -fr ~/.cargo
 
-cargo tree --no-default-features --features crypto-openssl
 cargo tree --no-default-features --features crypto-openssl -i reqwest >/tmp/.reqwest.txt 2>&1
 
 # Fix: `sq network search` segfaults in the static glibc build.
