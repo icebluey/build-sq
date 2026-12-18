@@ -233,7 +233,7 @@ cargo -vV
 rm -fr /root/.cargo && rm -fr ~/.cargo
 
 cargo tree --no-default-features --features crypto-openssl
-cargo tree --no-default-features --features crypto-openssl -i reqwest
+cargo tree --no-default-features --features crypto-openssl -i reqwest >/tmp/.reqwest.txt 2>&1
 
 # Fix: `sq network search` segfaults in the static glibc build.
 #
@@ -252,8 +252,8 @@ cargo tree --no-default-features --features crypto-openssl -i reqwest
 # The version must match the one sequoia-net already uses, otherwise a second,
 # incompatible reqwest is built and the feature never reaches sequoia-net.
 # Abort unless reqwest resolves to exactly one version.
-_reqwest_ver="$(cargo tree --no-default-features --features crypto-openssl -i reqwest | sed -nE 's/^reqwest [Vv]([0-9][0-9A-Za-z.+-]*).*/\1/p' | sed -n '1p')"
-_reqwest_cnt="$(cargo tree --no-default-features --features crypto-openssl -i reqwest | grep -i '^reqwest v' | wc -l)"
+_reqwest_ver="$(cat /tmp/.reqwest.txt | sed -nE 's/^reqwest [Vv]([0-9][0-9A-Za-z.+-]*).*/\1/p' | sed -n '1p')"
+_reqwest_cnt="$(cat /tmp/.reqwest.txt | grep -i '^reqwest v' | wc -l)"; rm -f /tmp/.reqwest.txt
 echo "_reqwest_ver: ${_reqwest_ver}"
 echo "_reqwest_cnt: ${_reqwest_cnt}"
 [[ -n "${_reqwest_ver}" && "${_reqwest_cnt}" -eq 1 ]] || { echo "unexpected reqwest resolution" >&2; exit 1; }
