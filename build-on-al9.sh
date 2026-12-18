@@ -138,7 +138,7 @@ _build_openssl41() {
     enable-poly1305 enable-quic \
     enable-ml-kem enable-ml-dsa enable-slh-dsa \
     enable-md2 enable-rc5 \
-    no-mdc2 no-ec2m no-ktls \
+    no-mdc2 no-ec2m no-ktls no-module \
     no-sm2 no-sm2-precomp no-sm3 no-sm4 \
     shared linux-x86_64 '-DDEVRANDOM="\"/dev/urandom\""'
     perl configdata.pm --dump
