@@ -231,6 +231,9 @@ rustc -vV
 cargo -vV
 
 rm -fr /root/.cargo && rm -fr ~/.cargo
+cargo tree --no-default-features --features crypto-openssl -i reqwest
+cargo add -p sequoia-sq reqwest@0.13 --no-default-features --features hickory-dns
+cargo tree --no-default-features --features crypto-openssl -i hickory-resolver
 cargo build -vv --release -j$(( $(nproc) > 1 ? $(nproc) - 1 : 1 )) --target x86_64-unknown-linux-gnu --no-default-features --features crypto-openssl
 sleep 1
 rm -f /usr/local/bin/cc-static.sh
