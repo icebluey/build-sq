@@ -231,11 +231,17 @@ file target/x86_64-alpine-linux-musl/release/sq
 rm -fr /tmp/_out && mkdir /tmp/_out
 cp -vf target/x86_64-alpine-linux-musl/release/sq /tmp/_out/
 
+install -m 0755 target/x86_64-alpine-linux-musl/release/sq /usr/bin/
+install -m 0755 target/x86_64-alpine-linux-musl/release/sq /usr/local/bin/
+/bin/rm -fr ~/.local/share/pgp.cert.d ~/.local/share/sequoia
+sq version
+sq key list >/dev/null 2>&1 || { echo '`sq key list` failed'; exit 1; }
+sq network search alice@example.org >/dev/null 2>&1 || { echo '`sq network search alice@example.org` failed'; exit 1; }
+
 cd /tmp/_out
 chmod 0755 sq
-./sq version
 ./sq version 2>&1 | grep -i '^sq' | awk '{print $2}' > version.txt
-_sq_ver="$(./sq version 2>&1 | grep -i '^sq' | awk '{print $2}')"
+_sq_ver="$(cat version.txt)"
 sleep 2
 tar -zcf sq-${_sq_ver}-musl.tar.gz sq
 sleep 2
