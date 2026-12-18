@@ -254,6 +254,8 @@ cargo tree --no-default-features --features crypto-openssl -i reqwest
 # Abort unless reqwest resolves to exactly one version.
 _reqwest_ver="$(cargo tree --no-default-features --features crypto-openssl -i reqwest | sed -nE 's/^reqwest [Vv]([0-9][0-9A-Za-z.+-]*).*/\1/p' | sed -n '1p')"
 _reqwest_cnt="$(cargo tree --no-default-features --features crypto-openssl -i reqwest | grep -cE '^reqwest [Vv]' || true)"
+echo "_reqwest_ver: ${_reqwest_ver}"
+echo "_reqwest_cnt: ${_reqwest_cnt}"
 [[ -n "${_reqwest_ver}" && "${_reqwest_cnt}" -eq 1 ]] || { echo "unexpected reqwest resolution" >&2; exit 1; }
 cargo add -p sequoia-sq "reqwest@${_reqwest_ver}" --no-default-features --features hickory-dns
 
