@@ -150,11 +150,11 @@ _build_openssl41() {
     sed 's|http://|https://|g' -i usr/lib64/pkgconfig/*.pc
     find usr/lib64/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' strip '{}'
     find usr/bin/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' strip '{}'
-    rm -fr /usr/include/openssl
-    rm -f /usr/lib64/libcrypto.a
-    rm -f /usr/lib64/libssl.a
-    rm -f /usr/lib64/libcrypto.so
-    rm -f /usr/lib64/libssl.so
+    /bin/rm -fr /usr/include/openssl /usr/include/x86_64-linux-gnu/openssl
+    /bin/rm -f /usr/lib64/libcrypto.a
+    /bin/rm -f /usr/lib64/libssl.a
+    /bin/rm -f /usr/lib64/libcrypto.so
+    /bin/rm -f /usr/lib64/libssl.so
     sleep 1
     /bin/cp -afr * /
     sleep 1
