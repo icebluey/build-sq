@@ -231,9 +231,36 @@ rustc -vV
 cargo -vV
 
 rm -fr /root/.cargo && rm -fr ~/.cargo
+
+cargo tree --no-default-features --features crypto-openssl
 cargo tree --no-default-features --features crypto-openssl -i reqwest
-cargo add -p sequoia-sq reqwest@0.13 --no-default-features --features hickory-dns
+
+# Fix: `sq network search` segfaults in the static glibc build.
+#
+# By default reqwest resolves hostnames with getaddrinfo() on a thread pool.
+# In a statically linked glibc binary, getaddrinfo() dlopen()s the host's NSS
+# modules listed in /etc/nsswitch.conf (e.g. libnss_myhostname.so.2). Those
+# modules need the host's dynamic libc.so.6, so two libcs end up in one
+# process and it crashes with SIGSEGV.
+#
+# reqwest's "hickory-dns" feature replaces getaddrinfo() with a pure-Rust
+# resolver (reads /etc/hosts and /etc/resolv.conf, no NSS, no dlopen).
+# reqwest is only a transitive dependency (sequoia-net -> reqwest), so add a
+# direct dependency on the very same version solely to turn that feature on
+# through Cargo feature unification.
+#
+# The version must match the one sequoia-net already uses, otherwise a second,
+# incompatible reqwest is built and the feature never reaches sequoia-net.
+# Abort unless reqwest resolves to exactly one version.
+_reqwest_ver="$(cargo tree --no-default-features --features crypto-openssl -i reqwest | sed -nE 's/^reqwest [Vv]([0-9][0-9A-Za-z.+-]*).*/\1/p' | sed -n '1p')"
+_reqwest_cnt="$(cargo tree --no-default-features --features crypto-openssl -i reqwest | grep -cE '^reqwest [Vv]' || true)"
+[[ -n "${_reqwest_ver}" && "${_reqwest_cnt}" -eq 1 ]] || { echo "unexpected reqwest resolution" >&2; exit 1; }
+cargo add -p sequoia-sq "reqwest@${_reqwest_ver}" --no-default-features --features hickory-dns
+
+# Sanity check: fails (and aborts under set -e) if hickory-resolver did not
+# end up in the dependency tree, i.e. the feature was not applied.
 cargo tree --no-default-features --features crypto-openssl -i hickory-resolver
+
 cargo build -vv --release -j$(( $(nproc) > 1 ? $(nproc) - 1 : 1 )) --target x86_64-unknown-linux-gnu --no-default-features --features crypto-openssl
 sleep 1
 rm -f /usr/local/bin/cc-static.sh
