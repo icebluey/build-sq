@@ -53,7 +53,7 @@ _build_zlib() {
     rm -fr /tmp/zlib
     make DESTDIR=/tmp/zlib install
     cd /tmp/zlib
-    find usr/lib/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' strip '{}'
+    find usr/lib/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs -r -I '{}' strip '{}'
 	/bin/rm -f /usr/lib/libz.so
     /bin/rm -f /usr/lib/libz.so*
     /bin/rm -f /usr/lib/libz.a
@@ -90,8 +90,8 @@ _build_sqlite() {
     rm -fr /tmp/sqlite
     make install DESTDIR=/tmp/sqlite
     cd /tmp/sqlite
-    find usr/lib/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' strip '{}'
-    find usr/bin/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' strip '{}'
+    find usr/lib/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs -r -I '{}' strip '{}'
+    find usr/bin/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs -r -I '{}' strip '{}'
     rm -f /usr/lib/libsqlite3.*
     sleep 1
     /bin/cp -afr * /
@@ -140,8 +140,8 @@ _build_openssl41() {
     make DESTDIR=/tmp/openssl41 install_sw
     cd /tmp/openssl41
     sed 's|http://|https://|g' -i usr/lib/pkgconfig/*.pc
-    find usr/lib/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' strip '{}'
-    find usr/bin/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' strip '{}'
+    find usr/lib/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs -r -I '{}' strip '{}'
+    find usr/bin/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs -r -I '{}' strip '{}'
     rm -fr /usr/include/openssl /usr/include/x86_64-linux-gnu/openssl
     rm -f /usr/lib/libcrypto.a
     rm -f /usr/lib/libssl.a
