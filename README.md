@@ -88,8 +88,11 @@ authenticated. A freshly imported certificate is not, until you link it with
 ## Generating keys
 
 ```bash
-sq key generate --own-key --profile rfc9580 --cipher-suite mldsa87-ed448 \
-    --name Alice --email alice@example.org --expiration never
+$ sq key generate --own-key --profile rfc9580 --cipher-suite mldsa87-ed448 \
+  --name Alice --email alice@example.org --expiration never
+
+$ sq key generate --own-key --profile rfc9580 --signing-algorithm mldsa87-ed448 --encryption-algorithm mlkem1024-x448 \
+  --name Alice --email alice@example.org --expiration never
 ```
 
 By default the key is saved in the key store, and an emergency revocation
@@ -104,8 +107,8 @@ a file instead, and `--rev-cert <FILE>` is then required.
 | `--no-userids` | Create a key without user IDs. |
 | `--profile <PROFILE>` | OpenPGP standard for the key: `rfc4880` (current default) or `rfc9580`. |
 | `--cipher-suite <SUITE>` | Default algorithms for the key (see below). |
-| `--signing-algorithm <ALG>` | Override the algorithm for signing, authentication and certification keys. |
-| `--encryption-algorithm <ALG>` | Override the algorithm for encryption keys. |
+| `--signing-algorithm <ALG>` | Override the algorithm for signing, authentication and certification keys. [possible values: rsa2k, rsa3k, rsa4k, dsa2k, dsa3k, cv25519, ed25519, ed448, nistp256, nistp384, nistp521, brainpoolp256, brainpoolp384, brainpoolp512, mldsa65-ed25519, mldsa87-ed448, slhdsa128s, slhdsa128f, slhdsa256s]|
+| `--encryption-algorithm <ALG>` | Override the algorithm for encryption keys. [possible values: rsa2k, rsa3k, rsa4k, elgamal2k, elgamal3k, cv25519, x25519, x448, nistp256, nistp384, nistp521, brainpoolp256, brainpoolp384, brainpoolp512, mlkem768-x25519, mlkem1024-x448]|
 | `--expiration <WHEN>` | An ISO 8601 date, a duration `N[ymwds]` (years, months, weeks, days, seconds), or `never`. The default is 3 years. |
 | `--can-sign` / `--cannot-sign` | Add, or do not add, a signing-capable subkey (added by default). |
 | `--can-authenticate` / `--cannot-authenticate` | Add, or do not add, an authentication-capable subkey (added by default). |
