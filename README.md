@@ -93,6 +93,10 @@ $ sq key generate --own-key --profile rfc9580 --cipher-suite mldsa87-ed448 \
 
 $ sq key generate --own-key --profile rfc9580 --signing-algorithm mldsa87-ed448 --encryption-algorithm mlkem1024-x448 \
   --name Alice --email alice@example.org --expiration never
+
+# With Certification capability only
+$ sq key generate --own-key --profile rfc9580 --signing-algorithm slhdsa256s \
+  --cannot-sign --cannot-authenticate --cannot-encrypt --name Alice
 ```
 
 By default the key is saved in the key store, and an emergency revocation
