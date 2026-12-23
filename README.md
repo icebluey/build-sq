@@ -88,6 +88,8 @@ authenticated. A freshly imported certificate is not, until you link it with
 ## Generating keys
 
 ```bash
+$ export SEQUOIA_HOME=$(mktemp -d)
+
 $ sq key generate --own-key --profile rfc9580 --cipher-suite mldsa87-ed448 \
   --name Alice --email alice@example.org --expiration never
 
