@@ -92,7 +92,8 @@ _build_sqlite() {
     cd /tmp/sqlite
     find usr/lib/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs -r -I '{}' strip '{}'
     find usr/bin/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs -r -I '{}' strip '{}'
-    rm -f /usr/lib/libsqlite3.*
+    /bin/rm -f /usr/lib/libsqlite3.*
+	/bin/rm -f /usr/include/sqlite3.h /usr/include/sqlite3ext.h
     sleep 1
     /bin/cp -afr * /
     sleep 1
