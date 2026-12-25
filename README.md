@@ -254,18 +254,49 @@ A mode is required for both commands.
 
 ```bash
 # Signed message (data and signature together)
-sq sign --message --signer <PRIMARY_FPR> --output file.signed file.txt
+# Encapsulates the file content and digital signature together in a single message.
+sq sign --message --signer <PRIMARY_FPR> --output file.signed file
 
+# Output:
+-----BEGIN PGP MESSAGE-----
+
+wtIdB...
+-----END PGP MESSAGE-----
+
+- Original content: Anyone can read it using `gpg -o file -d file.signed`.
+- Digital signature: Anyone with Alice's public key can verify it.
+- Confidentiality: None. The content is publicly accessible.
+```
+```
 # Cleartext signature
-sq sign --cleartext --signer <PRIMARY_FPR> --output file.asc file.txt
+# Place the original text content and digital signature in a single file.
+sq sign --cleartext --signer <PRIMARY_FPR> --output file.asc file
 
+# Output:
+-----BEGIN PGP SIGNED MESSAGE-----
+
+original text content
+
+-----BEGIN PGP SIGNATURE-----
+
+wtIdB...
+-----END PGP SIGNATURE-----
+```
+```
 # Detached signature: --signature-file takes the path of the signature file
-sq sign --signer <PRIMARY_FPR> --signature-file file.sig file.tar
+sq sign --signer <PRIMARY_FPR> --signature-file file.sig file
 
+# Output:
+-----BEGIN PGP SIGNATURE-----
+
+wtIdB...
+-----END PGP SIGNATURE-----
+```
+```
 # Verify
 sq verify --message file.signed
 sq verify --cleartext file.asc
-sq verify --signature-file file.sig file.tar
+sq verify --signature-file file.sig file
 ```
 
 Notes:
